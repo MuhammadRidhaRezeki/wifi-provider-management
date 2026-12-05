@@ -5,10 +5,11 @@ customers, service packages, subscriptions, monthly billing and support
 tickets — with role-based access for **Admin**, **Technician** and
 **Customer**.
 
-Built in slices. Slice 1 (this release) is the foundation: database schema,
-Eloquent models, seed data, role middleware, authentication and a
-role-aware dashboard. CRUD screens for customers, packages, subscriptions,
-tickets and payments land in the following slices.
+Built in slices. Slice 1 is the foundation: database schema, Eloquent
+models, seed data, role middleware, authentication and a role-aware
+dashboard. Slice 2 adds customer management: admin CRUD with search and
+status filter, plus a customer profile page. Package, subscription,
+ticket and payment screens land in the following slices.
 
 ## Features
 
@@ -16,7 +17,12 @@ tickets and payments land in the following slices.
   and resolve assigned tickets, Customers see only their own subscription,
   payments and tickets (`role` middleware + `User::ROLES`).
 - **Customers** — profile with phone, address and ID card number; may be
-  linked to a login account or registered walk-in by an admin.
+  linked to a login account or registered walk-in by an admin. Admins get
+  full CRUD with search (name/phone/email) and a status filter
+  (`GET /customers`, 10 per page); a customer can never be deleted while
+  they have an active subscription. Customers see only their own profile,
+  subscription, payments and tickets at `GET /my-profile` — the profile
+  is resolved from their login, never from a URL id.
 - **Packages** — internet plans with speed (Mbps) and monthly price (IDR).
 - **Subscriptions** — customer + package + installing technician, with
   start/end dates, installation fee and lifecycle status
@@ -93,6 +99,7 @@ users ──< customers ──< subscriptions >── packages
 app/
   Http/
     Controllers/AuthController.php      # login / register / logout
+    Controllers/CustomerController.php  # customer CRUD (admin) + profile
     Controllers/DashboardController.php # role-aware dashboard
     Middleware/RoleMiddleware.php       # ->middleware('role:admin,...')
   Models/
@@ -105,13 +112,16 @@ database/
 resources/views/
   layouts/app.blade.php  dashboard.blade.php  welcome.blade.php
   auth/login.blade.php   auth/register.blade.php
+  customers/index.blade.php  customers/_form.blade.php
+  customers/create.blade.php  customers/edit.blade.php
+  customers/show.blade.php    customers/profile.blade.php
 routes/web.php
 ```
 
 ## Roadmap
 
 - [x] Slice 1 — Foundation: schema, models, seeders, roles, auth, dashboard
-- [ ] Slice 2 — Customer CRUD (admin) + customer profile page
+- [x] Slice 2 — Customer CRUD (admin) + customer profile page
 - [ ] Slice 3 — Package & subscription management, expiry reminders
 - [ ] Slice 4 — Ticket workflow (create, assign, resolve, close)
 - [ ] Slice 5 — Payments: billing generation, receipts, revenue report

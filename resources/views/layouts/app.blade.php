@@ -19,6 +19,15 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('dashboard') }}">Dashboard</a>
                     </li>
+                    @if (auth()->user()->isAdmin())
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('customers.index') }}">Customers</a>
+                        </li>
+                    @elseif (auth()->user()->isCustomer())
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('customers.profile') }}">My Profile</a>
+                        </li>
+                    @endif
                 @endauth
             </ul>
             <ul class="navbar-nav">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,5 +20,11 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
     ->middleware('auth');
 
-// Slice 2+: resource routes for customers, packages, subscriptions,
-// tickets and payments land here together with their controllers.
+// Slice 2 — Customer CRUD (admin) + customer profile page.
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::resource('customers', CustomerController::class);
+});
+
+Route::get('/my-profile', [CustomerController::class, 'profile'])
+    ->name('customers.profile')
+    ->middleware(['auth', 'role:customer']);

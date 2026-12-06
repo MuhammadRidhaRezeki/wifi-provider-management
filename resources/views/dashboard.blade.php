@@ -63,7 +63,10 @@
         </div>
         <div class="col-md-5">
             <div class="card">
-                <div class="card-header">Subscriptions expiring soon</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Subscriptions expiring soon</span>
+                    <a href="{{ route('subscriptions.index', ['expiring' => 1]) }}" class="small">View all</a>
+                </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($expiring_subscriptions as $subscription)
                         <li class="list-group-item d-flex justify-content-between">

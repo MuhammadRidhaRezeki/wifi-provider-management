@@ -23,6 +23,12 @@
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('customers.index') }}">Customers</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('packages.index') }}">Packages</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('subscriptions.index') }}">Subscriptions</a>
+                        </li>
                     @elseif (auth()->user()->isCustomer())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('customers.profile') }}">My Profile</a>

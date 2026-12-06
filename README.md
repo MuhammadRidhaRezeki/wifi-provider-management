@@ -8,8 +8,11 @@ tickets — with role-based access for **Admin**, **Technician** and
 Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, role middleware, authentication and a role-aware
 dashboard. Slice 2 adds customer management: admin CRUD with search and
-status filter, plus a customer profile page. Package, subscription,
-ticket and payment screens land in the following slices.
+status filter, plus a customer profile page. Slice 3 adds package and
+subscription management: admin CRUD for packages and subscriptions,
+one-month renewals, cancellations, an expiring-soon view and a daily
+`subscriptions:remind-expiring` command. Ticket and payment screens land
+in the following slices.
 
 ## Features
 
@@ -24,9 +27,22 @@ ticket and payment screens land in the following slices.
   subscription, payments and tickets at `GET /my-profile` — the profile
   is resolved from their login, never from a URL id.
 - **Packages** — internet plans with speed (Mbps) and monthly price (IDR).
+  Admins get full CRUD with search and an active filter
+  (`GET /packages`, 10 per page); a package can never be deleted while
+  any subscription uses it — deactivate it instead, so billing history
+  keeps its plan.
 - **Subscriptions** — customer + package + installing technician, with
   start/end dates, installation fee and lifecycle status
-  (`active`, `paused`, `expired`, `cancelled`).
+  (`active`, `paused`, `expired`, `cancelled`). Admins get full CRUD with
+  a customer search, a status filter and an expiring-soon view
+  (`GET /subscriptions`, 10 per page); a customer can hold only one
+  active subscription, and a new one can only be sold on an active
+  package. Renewals extend the end date by one month
+  (`POST /subscriptions/{id}/renew`); cancellations keep the record for
+  billing history (`POST /subscriptions/{id}/cancel`). The daily command
+  `php artisan subscriptions:remind-expiring` (scheduled 07:00) flips
+  overdue active subscriptions to `expired` and lists the ones ending
+  within 14 days, so the admin team can chase renewals.
 - **Payments** — one bill per subscription period, paid by cash, bank
   transfer, QRIS or e-wallet; `pending` / `paid` / `failed`.
 - **Tickets** — support requests with category (`installation`,
@@ -122,7 +138,7 @@ routes/web.php
 
 - [x] Slice 1 — Foundation: schema, models, seeders, roles, auth, dashboard
 - [x] Slice 2 — Customer CRUD (admin) + customer profile page
-- [ ] Slice 3 — Package & subscription management, expiry reminders
+- [x] Slice 3 — Package & subscription management, expiry reminders
 - [ ] Slice 4 — Ticket workflow (create, assign, resolve, close)
 - [ ] Slice 5 — Payments: billing generation, receipts, revenue report
 - [ ] Slice 6 — Feature tests (auth, roles, dashboard, billing)

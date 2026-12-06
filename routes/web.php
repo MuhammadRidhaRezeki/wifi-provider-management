@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PackageController;
+use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -23,6 +25,14 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // Slice 2 — Customer CRUD (admin) + customer profile page.
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('customers', CustomerController::class);
+
+    // Slice 3 — Package & subscription management, expiry reminders.
+    Route::resource('packages', PackageController::class);
+    Route::resource('subscriptions', SubscriptionController::class)->except(['destroy']);
+    Route::post('subscriptions/{subscription}/renew', [SubscriptionController::class, 'renew'])
+        ->name('subscriptions.renew');
+    Route::post('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
+        ->name('subscriptions.cancel');
 });
 
 Route::get('/my-profile', [CustomerController::class, 'profile'])

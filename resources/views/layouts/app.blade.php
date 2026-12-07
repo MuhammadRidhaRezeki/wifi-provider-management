@@ -29,9 +29,19 @@
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('subscriptions.index') }}">Subscriptions</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('tickets.index') }}">Tickets</a>
+                        </li>
+                    @elseif (auth()->user()->isTechnician())
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('tickets.index') }}">My Tickets</a>
+                        </li>
                     @elseif (auth()->user()->isCustomer())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('customers.profile') }}">My Profile</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('tickets.index') }}">My Tickets</a>
                         </li>
                     @endif
                 @endauth

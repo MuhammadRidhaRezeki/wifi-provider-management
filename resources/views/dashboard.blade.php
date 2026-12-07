@@ -45,12 +45,15 @@
     <div class="row g-3">
         <div class="col-md-7">
             <div class="card">
-                <div class="card-header">Recent tickets</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Recent tickets</span>
+                    <a href="{{ route('tickets.index') }}" class="small">View all</a>
+                </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($recent_tickets as $ticket)
                         <li class="list-group-item d-flex justify-content-between align-items-start">
                             <div>
-                                <strong>{{ $ticket->title }}</strong>
+                                <strong><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></strong>
                                 <div class="text-muted small">{{ $ticket->customer->name }} &middot; {{ $ticket->category }}</div>
                             </div>
                             <span class="badge text-bg-{{ $ticket->status === 'open' ? 'danger' : ($ticket->status === 'in_progress' ? 'warning' : 'success') }}">{{ $ticket->status }}</span>
@@ -112,12 +115,15 @@
     </div>
 
     <div class="card">
-        <div class="card-header">Your open tickets (highest priority first)</div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Your open tickets (highest priority first)</span>
+            <a href="{{ route('tickets.index') }}" class="small">View all</a>
+        </div>
         <ul class="list-group list-group-flush">
             @forelse ($my_tickets as $ticket)
                 <li class="list-group-item d-flex justify-content-between align-items-start">
                     <div>
-                        <strong>{{ $ticket->title }}</strong>
+                        <strong><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></strong>
                         <div class="text-muted small">{{ $ticket->customer->name }} &middot; {{ $ticket->category }}</div>
                     </div>
                     <span class="badge text-bg-{{ $ticket->priority === 'urgent' ? 'danger' : ($ticket->priority === 'high' ? 'warning' : 'secondary') }}">{{ $ticket->priority }}</span>
@@ -184,12 +190,15 @@
         </div>
         <div class="col-md-6">
             <div class="card">
-                <div class="card-header">Your tickets</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Your tickets</span>
+                    <a href="{{ route('tickets.index') }}" class="small">View all</a>
+                </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($my_tickets as $ticket)
                         <li class="list-group-item d-flex justify-content-between">
                             <div>
-                                <strong>{{ $ticket->title }}</strong>
+                                <strong><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></strong>
                                 <div class="text-muted small">{{ $ticket->category }}</div>
                             </div>
                             <span class="badge text-bg-{{ $ticket->status === 'open' ? 'danger' : ($ticket->status === 'in_progress' ? 'warning' : 'success') }}">{{ $ticket->status }}</span>

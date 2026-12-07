@@ -84,7 +84,7 @@
     <ul class="list-group list-group-flush">
         @forelse ($tickets as $ticket)
             <li class="list-group-item d-flex justify-content-between">
-                <span>{{ $ticket->title }}</span>
+                <span><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></span>
                 <span class="badge text-bg-{{ $ticket->status === 'open' ? 'danger' : ($ticket->status === 'in_progress' ? 'warning' : 'success') }}">{{ $ticket->status }}</span>
             </li>
         @empty

@@ -11,8 +11,10 @@ dashboard. Slice 2 adds customer management: admin CRUD with search and
 status filter, plus a customer profile page. Slice 3 adds package and
 subscription management: admin CRUD for packages and subscriptions,
 one-month renewals, cancellations, an expiring-soon view and a daily
-`subscriptions:remind-expiring` command. Ticket and payment screens land
-in the following slices.
+`subscriptions:remind-expiring` command. Slice 4 adds the ticket workflow:
+role-scoped ticket lists, admin reporting and assignment, and the
+open → in progress → resolved → closed lifecycle with reopen. Payment
+screens land in the following slice.
 
 ## Features
 
@@ -47,7 +49,17 @@ in the following slices.
   transfer, QRIS or e-wallet; `pending` / `paid` / `failed`.
 - **Tickets** — support requests with category (`installation`,
   `slow_connection`, `no_connection`, `billing`, `other`), priority and
-  status; technicians resolve them with a timestamp.
+  status. Admins report tickets and assign a technician
+  (`GET /tickets`, 10 per page, search + status/category/priority
+  filters, open tickets first by priority); the assigned technician (or
+  the admin) starts and resolves them (`POST /tickets/{id}/start`,
+  `POST /tickets/{id}/resolve`, resolution time stamped); only the admin
+  closes a resolved ticket or reopens a resolved/closed one
+  (`POST /tickets/{id}/close`, `POST /tickets/{id}/reopen`). The status
+  never moves through the edit form, so the workflow history stays
+  explicit, and a linked subscription must belong to the ticket's
+  customer. Technicians see only their assigned tickets, customers only
+  their own.
 - **Dashboard** — admin sees customer/subscription counts, open tickets,
   revenue this month, recent tickets and subscriptions expiring soon;
   technicians see their queue; customers see their package, bills and
@@ -117,6 +129,9 @@ app/
     Controllers/AuthController.php      # login / register / logout
     Controllers/CustomerController.php  # customer CRUD (admin) + profile
     Controllers/DashboardController.php # role-aware dashboard
+    Controllers/PackageController.php   # package CRUD (admin)
+    Controllers/SubscriptionController.php # subscription CRUD + renew/cancel
+    Controllers/TicketController.php    # ticket workflow (admin/technician/customer)
     Middleware/RoleMiddleware.php       # ->middleware('role:admin,...')
   Models/
     User.php Customer.php Package.php
@@ -131,6 +146,7 @@ resources/views/
   customers/index.blade.php  customers/_form.blade.php
   customers/create.blade.php  customers/edit.blade.php
   customers/show.blade.php    customers/profile.blade.php
+  packages/  subscriptions/  tickets/  # index, _form, create, edit, show each
 routes/web.php
 ```
 
@@ -139,7 +155,7 @@ routes/web.php
 - [x] Slice 1 — Foundation: schema, models, seeders, roles, auth, dashboard
 - [x] Slice 2 — Customer CRUD (admin) + customer profile page
 - [x] Slice 3 — Package & subscription management, expiry reminders
-- [ ] Slice 4 — Ticket workflow (create, assign, resolve, close)
+- [x] Slice 4 — Ticket workflow (create, assign, resolve, close)
 - [ ] Slice 5 — Payments: billing generation, receipts, revenue report
 - [ ] Slice 6 — Feature tests (auth, roles, dashboard, billing)
 

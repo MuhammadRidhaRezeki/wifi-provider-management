@@ -13,8 +13,8 @@ subscription management: admin CRUD for packages and subscriptions,
 one-month renewals, cancellations, an expiring-soon view and a daily
 `subscriptions:remind-expiring` command. Slice 4 adds the ticket workflow:
 role-scoped ticket lists, admin reporting and assignment, and the
-open → in progress → resolved → closed lifecycle with reopen. Payment
-screens land in the following slice.
+open → in progress → resolved → closed lifecycle with reopen. Slice 5
+adds payments: bill generation, receipts and a revenue report.
 
 ## Features
 
@@ -46,7 +46,20 @@ screens land in the following slice.
   overdue active subscriptions to `expired` and lists the ones ending
   within 14 days, so the admin team can chase renewals.
 - **Payments** — one bill per subscription period, paid by cash, bank
-  transfer, QRIS or e-wallet; `pending` / `paid` / `failed`.
+  transfer, QRIS or e-wallet; `pending` / `paid` / `failed`. Admins
+  generate the next month's bill from a subscription
+  (`POST /subscriptions/{id}/payments/generate`, priced at the package's
+  monthly price, starting the day after the latest billed period) or
+  enter one manually (`GET /payments/create`); a bill may never overlap
+  another bill for the same subscription, so a customer cannot be
+  charged twice for one month, and the next bill cannot be generated
+  while an earlier one is still unpaid. Marking a bill paid
+  (`POST /payments/{id}/mark-paid`) stamps the payment time and assigns
+  its `INV-00001` reference; only a pending bill can be paid. Every bill
+  has a receipt page (`GET /payments/{id}`) — customers see only their
+  own bills, technicians see none. The revenue report
+  (`GET /payments/report`) shows this month's revenue, outstanding
+  bills, and paid totals by month (last six) and by payment method.
 - **Tickets** — support requests with category (`installation`,
   `slow_connection`, `no_connection`, `billing`, `other`), priority and
   status. Admins report tickets and assign a technician
@@ -132,6 +145,7 @@ app/
     Controllers/PackageController.php   # package CRUD (admin)
     Controllers/SubscriptionController.php # subscription CRUD + renew/cancel
     Controllers/TicketController.php    # ticket workflow (admin/technician/customer)
+    Controllers/PaymentController.php   # billing, receipts, revenue report
     Middleware/RoleMiddleware.php       # ->middleware('role:admin,...')
   Models/
     User.php Customer.php Package.php
@@ -147,6 +161,7 @@ resources/views/
   customers/create.blade.php  customers/edit.blade.php
   customers/show.blade.php    customers/profile.blade.php
   packages/  subscriptions/  tickets/  # index, _form, create, edit, show each
+  payments/  # index, create, show (receipt), report
 routes/web.php
 ```
 
@@ -156,7 +171,7 @@ routes/web.php
 - [x] Slice 2 — Customer CRUD (admin) + customer profile page
 - [x] Slice 3 — Package & subscription management, expiry reminders
 - [x] Slice 4 — Ticket workflow (create, assign, resolve, close)
-- [ ] Slice 5 — Payments: billing generation, receipts, revenue report
+- [x] Slice 5 — Payments: billing generation, receipts, revenue report
 - [ ] Slice 6 — Feature tests (auth, roles, dashboard, billing)
 
 ## License

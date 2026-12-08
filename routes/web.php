@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,20 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         ->name('subscriptions.cancel');
 });
 
+// Slice 5 — Payments: billing generation, receipts, revenue report.
+// The report route MUST be registered before the shared index/show
+// resource below: otherwise `payments/report` matches
+// `payments/{payment}` (the show route) first and returns 404.
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('payments/report', [PaymentController::class, 'report'])
+        ->name('payments.report');
+    Route::resource('payments', PaymentController::class)->only(['create', 'store']);
+    Route::post('payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])
+        ->name('payments.mark-paid');
+    Route::post('subscriptions/{subscription}/payments/generate', [PaymentController::class, 'generate'])
+        ->name('subscriptions.payments.generate');
+});
+
 // Slice 4 — Ticket workflow (create, assign, resolve, close).
 // Everyone signed in can list and view tickets, but the list and the
 // detail page are scoped by role inside the controller (admin: all,
@@ -61,6 +76,13 @@ Route::middleware('auth')->group(function () {
         ->name('tickets.start');
     Route::post('tickets/{ticket}/resolve', [TicketController::class, 'resolve'])
         ->name('tickets.resolve');
+});
+
+// Slice 5 — Payments list and receipts, role-scoped inside the
+// controller (admin: all, customer: own). Technicians have no bills,
+// so the role middleware keeps them out entirely.
+Route::middleware(['auth', 'role:admin,customer'])->group(function () {
+    Route::resource('payments', PaymentController::class)->only(['index', 'show']);
 });
 
 Route::get('/my-profile', [CustomerController::class, 'profile'])

@@ -37,6 +37,7 @@
                 <div class="card-body">
                     <h2 class="card-title h4">Rp {{ number_format($stats['revenue_this_month'], 0, ',', '.') }}</h2>
                     <p class="card-text mb-0">Revenue this month</p>
+                    <a href="{{ route('payments.report') }}" class="text-white small">View revenue report →</a>
                 </div>
             </div>
         </div>
@@ -172,12 +173,15 @@
     <div class="row g-3">
         <div class="col-md-6">
             <div class="card">
-                <div class="card-header">Recent payments</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Recent payments</span>
+                    <a href="{{ route('payments.index') }}" class="small">View all</a>
+                </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($my_payments as $payment)
                         <li class="list-group-item d-flex justify-content-between">
                             <div>
-                                <strong>{{ $payment->formatted_amount }}</strong>
+                                <strong><a href="{{ route('payments.show', $payment) }}">{{ $payment->formatted_amount }}</a></strong>
                                 <div class="text-muted small">{{ $payment->period_start->format('d M Y') }} – {{ $payment->period_end->format('d M Y') }}</div>
                             </div>
                             <span class="badge text-bg-{{ $payment->status === 'paid' ? 'success' : 'warning' }}">{{ $payment->status }}</span>

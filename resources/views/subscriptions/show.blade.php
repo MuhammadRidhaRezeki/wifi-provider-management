@@ -64,11 +64,19 @@
     </div>
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header">Recent payments</div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Recent payments</span>
+                @if (auth()->user()->isAdmin())
+                    <form method="POST" action="{{ route('subscriptions.payments.generate', $subscription) }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Generate next bill</button>
+                    </form>
+                @endif
+            </div>
             <ul class="list-group list-group-flush">
                 @forelse ($payments as $payment)
                     <li class="list-group-item d-flex justify-content-between">
-                        <span>Rp {{ number_format($payment->amount, 0, ',', '.') }} — {{ $payment->payment_method }}</span>
+                        <span><a href="{{ route('payments.show', $payment) }}">Rp {{ number_format($payment->amount, 0, ',', '.') }}</a> — {{ $payment->payment_method }}</span>
                         <span class="badge text-bg-{{ $payment->status === 'paid' ? 'success' : ($payment->status === 'pending' ? 'warning' : 'danger') }}">{{ $payment->status }}</span>
                     </li>
                 @empty

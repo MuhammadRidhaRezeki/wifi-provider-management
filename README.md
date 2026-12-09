@@ -151,9 +151,16 @@ app/
     User.php Customer.php Package.php
     Subscription.php Ticket.php Payment.php
 database/
+  factories/    # UserFactory (admin/technician/customer states),
+                # CustomerFactory, PackageFactory, SubscriptionFactory,
+                # TicketFactory, PaymentFactory
   migrations/  # users (+role/phone), customers, packages,
                 # subscriptions, tickets, payments
   seeders/      # UserSeeder, PackageSeeder, CustomerSeeder
+tests/
+  Feature/      # AuthTest, DashboardTest, CustomerTest, PackageTest,
+                # SubscriptionTest, TicketTest, PaymentTest,
+                # ReminderCommandTest (phpunit.xml: SQLite :memory:)
 resources/views/
   layouts/app.blade.php  dashboard.blade.php  welcome.blade.php
   auth/login.blade.php   auth/register.blade.php
@@ -165,6 +172,25 @@ resources/views/
 routes/web.php
 ```
 
+## Testing
+
+Feature tests cover auth, role access, the dashboard, and every slice's
+rules — customer/package/subscription CRUD and their delete guards,
+the ticket workflow (assign → start → resolve → close → reopen, plus
+wrong transitions and role scoping), billing generation, overlap and
+unpaid-bill guards, mark-paid, receipts, and the expiry reminder
+command. They run against an in-memory SQLite database, so no local
+database is needed:
+
+```bash
+php artisan test
+# or: vendor/bin/phpunit
+```
+
+Factories for every model live in `database/factories/` (plus `admin()`,
+`technician()` and `customer()` states on `UserFactory`), and
+`phpunit.xml` pins the test environment to SQLite `:memory:`.
+
 ## Roadmap
 
 - [x] Slice 1 — Foundation: schema, models, seeders, roles, auth, dashboard
@@ -172,7 +198,7 @@ routes/web.php
 - [x] Slice 3 — Package & subscription management, expiry reminders
 - [x] Slice 4 — Ticket workflow (create, assign, resolve, close)
 - [x] Slice 5 — Payments: billing generation, receipts, revenue report
-- [ ] Slice 6 — Feature tests (auth, roles, dashboard, billing)
+- [x] Slice 6 — Feature tests (auth, roles, dashboard, billing)
 
 ## License
 

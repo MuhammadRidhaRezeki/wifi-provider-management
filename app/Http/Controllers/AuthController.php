@@ -23,6 +23,10 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // Deactivated accounts cannot sign in: the extra credential
+        // makes the attempt fail exactly like a wrong password.
+        $credentials = array_merge($credentials, ['is_active' => true]);
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'These credentials do not match our records.'])

@@ -35,6 +35,7 @@ class User extends Authenticatable
         'password',
         'phone',
         'role',
+        'is_active',
         'email_verified_at',
     ];
 
@@ -58,6 +59,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -103,5 +105,13 @@ class User extends Authenticatable
     public function isCustomer(): bool
     {
         return $this->role === 'customer';
+    }
+
+    /**
+     * Deactivated accounts cannot sign in (see AuthController).
+     */
+    public function isActive(): bool
+    {
+        return (bool) $this->is_active;
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -27,6 +28,12 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // Slice 2 — Customer CRUD (admin) + customer profile page.
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('customers', CustomerController::class);
+
+    // Slice 7 — Admin user management: staff accounts, role changes,
+    // activation, and delete guards.
+    Route::resource('users', UserController::class);
+    Route::post('users/{user}/toggle-active', [UserController::class, 'toggleActive'])
+        ->name('users.toggle-active');
 
     // Slice 3 — Package & subscription management, expiry reminders.
     Route::resource('packages', PackageController::class);

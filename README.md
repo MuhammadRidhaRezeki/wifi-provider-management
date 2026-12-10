@@ -14,7 +14,9 @@ one-month renewals, cancellations, an expiring-soon view and a daily
 `subscriptions:remind-expiring` command. Slice 4 adds the ticket workflow:
 role-scoped ticket lists, admin reporting and assignment, and the
 open → in progress → resolved → closed lifecycle with reopen. Slice 5
-adds payments: bill generation, receipts and a revenue report.
+adds payments: bill generation, receipts and a revenue report. Slice 6
+adds feature tests (76 tests, 281 assertions). Slice 7 adds admin user
+management: staff accounts, role changes, activation, and delete guards.
 
 ## Features
 
@@ -73,6 +75,13 @@ adds payments: bill generation, receipts and a revenue report.
   explicit, and a linked subscription must belong to the ticket's
   customer. Technicians see only their assigned tickets, customers only
   their own.
+- **Users** — login accounts with a role and an active flag. Admins
+  create staff accounts (`GET /users`, 10 per page, search + role/status
+  filters), change roles, and activate or deactivate accounts; a
+  deactivated user cannot sign in. The last admin can never be demoted,
+  deactivated or deleted, an admin can never deactivate or delete their
+  own account, and a user cannot be deleted while they have open assigned
+  tickets, active installed subscriptions, or a linked customer profile.
 - **Dashboard** — admin sees customer/subscription counts, open tickets,
   revenue this month, recent tickets and subscriptions expiring soon;
   technicians see their queue; customers see their package, bills and
@@ -178,8 +187,9 @@ Feature tests cover auth, role access, the dashboard, and every slice's
 rules — customer/package/subscription CRUD and their delete guards,
 the ticket workflow (assign → start → resolve → close → reopen, plus
 wrong transitions and role scoping), billing generation, overlap and
-unpaid-bill guards, mark-paid, receipts, and the expiry reminder
-command. They run against an in-memory SQLite database, so no local
+unpaid-bill guards, mark-paid, receipts, the expiry reminder
+command, and user management (staff creation, role-change and
+last-admin guards, deactivation blocking sign-in, delete guards). They run against an in-memory SQLite database, so no local
 database is needed:
 
 ```bash
@@ -199,6 +209,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 - [x] Slice 4 — Ticket workflow (create, assign, resolve, close)
 - [x] Slice 5 — Payments: billing generation, receipts, revenue report
 - [x] Slice 6 — Feature tests (auth, roles, dashboard, billing)
+- [x] Slice 7 — Admin user management (staff accounts, role changes, activation, delete guards)
 
 ## License
 

@@ -1,5 +1,7 @@
 # WiFi Provider Management
 
+## Overview
+
 A Laravel 12 application to run a local WiFi provider (RT/RW Net style):
 customers, service packages, subscriptions, monthly billing and support
 tickets — with role-based access for **Admin**, **Technician** and
@@ -17,6 +19,24 @@ open → in progress → resolved → closed lifecycle with reopen. Slice 5
 adds payments: bill generation, receipts and a revenue report. Slice 6
 adds feature tests (76 tests, 281 assertions). Slice 7 adds admin user
 management: staff accounts, role changes, activation, and delete guards.
+
+| At a glance | |
+| --- | --- |
+| Roles | Admin, Technician, Customer |
+| Modules | Customers, packages, subscriptions, payments, tickets, users |
+| Billing | Monthly bills, receipts (`INV-00001` references), revenue report |
+| Automation | Daily 07:00 expiry check + renewal reminders (14-day window) |
+| Tests | 76 tests (71 feature + 5 unit), in-memory SQLite |
+
+### Who can do what
+
+| Area | Admin | Technician | Customer |
+| --- | --- | --- | --- |
+| Customers / packages / subscriptions | Full CRUD | — | Own profile + subscription only |
+| Payments | Generate, record, mark paid, report | — | Own bills + receipts only |
+| Tickets | Report, assign, close, reopen | Start + resolve assigned tickets | Own tickets only |
+| Users | Create staff, change roles, activate/deactivate | — | — |
+| Dashboard | Counts, revenue, expiring soon | Assigned queue | Own package, bills, tickets |
 
 ## Features
 
@@ -89,10 +109,19 @@ management: staff accounts, role changes, activation, and delete guards.
 
 ## Tech stack
 
-- PHP 8.2+, Laravel 12, MySQL (SQLite works for local development)
-- Blade + Bootstrap 5 (CDN, no frontend build step)
+| Layer | Choice |
+| --- | --- |
+| Language / framework | PHP `^8.2`, Laravel `^12.0` (locked at 12.74.0 in `composer.lock`) |
+| Database | MySQL by default (`.env.example`); SQLite for local development and tests |
+| Views | Blade + Bootstrap 5.3.3 (CDN, no frontend build step) |
+| Auth / access | Session login + `role` middleware (`admin`, `technician`, `customer`) |
+| Scheduling | Laravel scheduler — `subscriptions:remind-expiring` daily at 07:00 |
+| Tests | PHPUnit via `php artisan test`, SQLite `:memory:` (`phpunit.xml`) |
 
 ## Setup
+
+Prerequisites: PHP 8.2+ with Composer, and MySQL — or SQLite if you only
+want a local trial (see below).
 
 ```bash
 git clone https://github.com/MuhammadRidhaRezeki/wifi-provider-management.git
@@ -111,6 +140,16 @@ php artisan serve
 
 Open http://localhost:8000.
 
+**SQLite instead of MySQL:** set `DB_CONNECTION=sqlite` in `.env`, create
+the empty file with `touch database/database.sqlite`, then run the same
+`php artisan migrate --seed` and `php artisan serve` commands.
+
+**Daily expiry command:** the 07:00 schedule in `routes/console.php` only
+fires while Laravel's scheduler is running — `php artisan schedule:work`
+for local development, or a per-minute cron entry calling
+`php artisan schedule:run` on a server. You can also run it by hand at
+any time with `php artisan subscriptions:remind-expiring`.
+
 ### Demo accounts (seeded, password: `password`)
 
 | Role       | Email                        |
@@ -124,6 +163,9 @@ Open http://localhost:8000.
 
 Seed data also includes 4 packages (10–100 Mbps, Rp 150.000–500.000/month),
 6 customers with subscriptions and payments, and 3 support tickets.
+
+> The demo accounts and seed data are for local evaluation only — do not
+> seed them, or keep the `password` credential, on a public deployment.
 
 ## Data model
 
@@ -155,7 +197,10 @@ app/
     Controllers/SubscriptionController.php # subscription CRUD + renew/cancel
     Controllers/TicketController.php    # ticket workflow (admin/technician/customer)
     Controllers/PaymentController.php   # billing, receipts, revenue report
+    Controllers/UserController.php      # staff accounts, roles, activation (admin)
     Middleware/RoleMiddleware.php       # ->middleware('role:admin,...')
+  Console/Commands/
+    RemindExpiringSubscriptions.php     # subscriptions:remind-expiring (daily 07:00)
   Models/
     User.php Customer.php Package.php
     Subscription.php Ticket.php Payment.php
@@ -163,13 +208,14 @@ database/
   factories/    # UserFactory (admin/technician/customer states),
                 # CustomerFactory, PackageFactory, SubscriptionFactory,
                 # TicketFactory, PaymentFactory
-  migrations/  # users (+role/phone), customers, packages,
+  migrations/  # users (+role/phone, +is_active), customers, packages,
                 # subscriptions, tickets, payments
-  seeders/      # UserSeeder, PackageSeeder, CustomerSeeder
+  seeders/      # DatabaseSeeder, UserSeeder, PackageSeeder, CustomerSeeder
 tests/
   Feature/      # AuthTest, DashboardTest, CustomerTest, PackageTest,
-                # SubscriptionTest, TicketTest, PaymentTest,
+                # SubscriptionTest, TicketTest, PaymentTest, UserTest,
                 # ReminderCommandTest (phpunit.xml: SQLite :memory:)
+  Unit/         # ModelHelpersTest
 resources/views/
   layouts/app.blade.php  dashboard.blade.php  welcome.blade.php
   auth/login.blade.php   auth/register.blade.php
@@ -178,7 +224,9 @@ resources/views/
   customers/show.blade.php    customers/profile.blade.php
   packages/  subscriptions/  tickets/  # index, _form, create, edit, show each
   payments/  # index, create, show (receipt), report
-routes/web.php
+  users/     # index, _form, create, edit, show
+routes/web.php      # web routes (role-scoped groups)
+routes/console.php  # daily 07:00 expiry-reminder schedule
 ```
 
 ## Testing
@@ -200,6 +248,20 @@ php artisan test
 Factories for every model live in `database/factories/` (plus `admin()`,
 `technician()` and `customer()` states on `UserFactory`), and
 `phpunit.xml` pins the test environment to SQLite `:memory:`.
+
+| Test file | Tests | Covers |
+| --- | ---: | --- |
+| `Feature/AuthTest` | 8 | Login, registration, inactive-account refusal |
+| `Feature/DashboardTest` | 4 | Role-aware dashboard content |
+| `Feature/CustomerTest` | 10 | Customer CRUD, delete guard, own profile |
+| `Feature/PackageTest` | 7 | Package CRUD, delete guard |
+| `Feature/SubscriptionTest` | 9 | One-active rule, renew, cancel |
+| `Feature/TicketTest` | 8 | Workflow transitions, role scoping |
+| `Feature/PaymentTest` | 9 | Generation, overlap guard, mark-paid, report |
+| `Feature/ReminderCommandTest` | 4 | Expiry flip + 14-day reminder list |
+| `Feature/UserTest` | 12 | Staff CRUD, last-admin and delete guards |
+| `Unit/ModelHelpersTest` | 5 | Model helper methods |
+| **Total** | **76** | |
 
 ## Roadmap
 

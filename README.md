@@ -17,8 +17,11 @@ one-month renewals, cancellations, an expiring-soon view and a daily
 role-scoped ticket lists, admin reporting and assignment, and the
 open → in progress → resolved → closed lifecycle with reopen. Slice 5
 adds payments: bill generation, receipts and a revenue report. Slice 6
-adds feature tests (76 tests, 281 assertions). Slice 7 adds admin user
+adds feature tests. Slice 7 adds admin user
 management: staff accounts, role changes, activation, and delete guards.
+Slice 8 adds admin operations widgets to the dashboard: overdue bills,
+unassigned tickets, technician workload and package popularity
+(85 tests, 311 assertions).
 
 | At a glance | |
 | --- | --- |
@@ -26,7 +29,7 @@ management: staff accounts, role changes, activation, and delete guards.
 | Modules | Customers, packages, subscriptions, payments, tickets, users |
 | Billing | Monthly bills, receipts (`INV-00001` references), revenue report |
 | Automation | Daily 07:00 expiry check + renewal reminders (14-day window) |
-| Tests | 76 tests (71 feature + 5 unit), in-memory SQLite |
+| Tests | 85 tests (80 feature + 5 unit), in-memory SQLite |
 
 ### Who can do what
 
@@ -36,7 +39,7 @@ management: staff accounts, role changes, activation, and delete guards.
 | Payments | Generate, record, mark paid, report | — | Own bills + receipts only |
 | Tickets | Report, assign, close, reopen | Start + resolve assigned tickets | Own tickets only |
 | Users | Create staff, change roles, activate/deactivate | — | — |
-| Dashboard | Counts, revenue, expiring soon | Assigned queue | Own package, bills, tickets |
+| Dashboard | Counts, revenue, expiring soon, operations widgets | Assigned queue | Own package, bills, tickets |
 
 ## Features
 
@@ -103,9 +106,17 @@ management: staff accounts, role changes, activation, and delete guards.
   own account, and a user cannot be deleted while they have open assigned
   tickets, active installed subscriptions, or a linked customer profile.
 - **Dashboard** — admin sees customer/subscription counts, open tickets,
-  revenue this month, recent tickets and subscriptions expiring soon;
-  technicians see their queue; customers see their package, bills and
-  tickets.
+  revenue this month, recent tickets and subscriptions expiring soon,
+  plus four operations widgets: **overdue bills** (pending bills whose
+  period has ended, oldest first, with the total amount outstanding —
+  a bill due today is not overdue yet), **unassigned tickets** (open
+  tickets with no technician, highest priority first), **technician
+  workload** (per active technician: open tickets, tickets resolved
+  this month including ones since closed, and total installations,
+  busiest first), and **package popularity** (active subscriptions per
+  package with its share of the active total; deactivated packages that
+  still serve customers stay listed so the counts add up). Technicians
+  see their queue; customers see their package, bills and tickets.
 
 ## Tech stack
 
@@ -212,9 +223,10 @@ database/
                 # subscriptions, tickets, payments
   seeders/      # DatabaseSeeder, UserSeeder, PackageSeeder, CustomerSeeder
 tests/
-  Feature/      # AuthTest, DashboardTest, CustomerTest, PackageTest,
-                # SubscriptionTest, TicketTest, PaymentTest, UserTest,
-                # ReminderCommandTest (phpunit.xml: SQLite :memory:)
+  Feature/      # AuthTest, DashboardTest, DashboardWidgetsTest,
+                # CustomerTest, PackageTest, SubscriptionTest, TicketTest,
+                # PaymentTest, UserTest, ReminderCommandTest
+                # (phpunit.xml: SQLite :memory:)
   Unit/         # ModelHelpersTest
 resources/views/
   layouts/app.blade.php  dashboard.blade.php  welcome.blade.php
@@ -236,8 +248,10 @@ rules — customer/package/subscription CRUD and their delete guards,
 the ticket workflow (assign → start → resolve → close → reopen, plus
 wrong transitions and role scoping), billing generation, overlap and
 unpaid-bill guards, mark-paid, receipts, the expiry reminder
-command, and user management (staff creation, role-change and
-last-admin guards, deactivation blocking sign-in, delete guards). They run against an in-memory SQLite database, so no local
+command, user management (staff creation, role-change and
+last-admin guards, deactivation blocking sign-in, delete guards), and
+the dashboard operations widgets (overdue/unassigned definitions and
+ordering, workload counts, package popularity). They run against an in-memory SQLite database, so no local
 database is needed:
 
 ```bash
@@ -253,6 +267,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 | --- | ---: | --- |
 | `Feature/AuthTest` | 8 | Login, registration, inactive-account refusal |
 | `Feature/DashboardTest` | 4 | Role-aware dashboard content |
+| `Feature/DashboardWidgetsTest` | 9 | Overdue bills, unassigned tickets, workload, popularity |
 | `Feature/CustomerTest` | 10 | Customer CRUD, delete guard, own profile |
 | `Feature/PackageTest` | 7 | Package CRUD, delete guard |
 | `Feature/SubscriptionTest` | 9 | One-active rule, renew, cancel |
@@ -261,7 +276,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 | `Feature/ReminderCommandTest` | 4 | Expiry flip + 14-day reminder list |
 | `Feature/UserTest` | 12 | Staff CRUD, last-admin and delete guards |
 | `Unit/ModelHelpersTest` | 5 | Model helper methods |
-| **Total** | **76** | |
+| **Total** | **85** | |
 
 ## Roadmap
 
@@ -272,6 +287,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 - [x] Slice 5 — Payments: billing generation, receipts, revenue report
 - [x] Slice 6 — Feature tests (auth, roles, dashboard, billing)
 - [x] Slice 7 — Admin user management (staff accounts, role changes, activation, delete guards)
+- [x] Slice 8 — Admin dashboard operations widgets (overdue bills, unassigned tickets, technician workload, package popularity)
 
 ## License
 

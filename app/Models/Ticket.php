@@ -64,6 +64,15 @@ class Ticket extends Model
         return $query->whereIn('status', ['open', 'in_progress']);
     }
 
+    /**
+     * Open tickets nobody is working on yet: they still need a
+     * technician assigned before anyone can start them.
+     */
+    public function scopeUnassigned($query)
+    {
+        return $query->open()->whereNull('technician_id');
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, ['open', 'in_progress'], true);

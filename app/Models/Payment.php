@@ -62,9 +62,26 @@ class Payment extends Model
         return $query->where('status', 'pending');
     }
 
+    /**
+     * Bills still unpaid after the period they cover has ended.
+     *
+     * A pending bill whose period ends today is not overdue yet: the
+     * customer has until the end of that day to pay it.
+     */
+    public function scopeOverdue($query)
+    {
+        return $query->pending()->whereDate('period_end', '<', today());
+    }
+
     public function isPaid(): bool
     {
         return $this->status === 'paid';
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->status === 'pending'
+            && $this->period_end->lt(today());
     }
 
     /**

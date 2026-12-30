@@ -7,6 +7,8 @@
     <h1 class="h3 mb-0">{{ auth()->user()->isAdmin() ? 'Tickets' : 'My tickets' }}</h1>
     @if (auth()->user()->isAdmin())
         <a href="{{ route('tickets.create') }}" class="btn btn-primary">Report ticket</a>
+    @elseif (auth()->user()->isCustomer())
+        <a href="{{ route('my-tickets.create') }}" class="btn btn-primary">Report a problem</a>
     @endif
 </div>
 

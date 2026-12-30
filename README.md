@@ -20,8 +20,10 @@ adds payments: bill generation, receipts and a revenue report. Slice 6
 adds feature tests. Slice 7 adds admin user
 management: staff accounts, role changes, activation, and delete guards.
 Slice 8 adds admin operations widgets to the dashboard: overdue bills,
-unassigned tickets, technician workload and package popularity
-(85 tests, 311 assertions).
+unassigned tickets, technician workload and package popularity.
+Slice 9 adds customer self-service tickets: customers report their own
+problems and reopen their own resolved tickets
+(95 tests, 361 assertions).
 
 | At a glance | |
 | --- | --- |
@@ -29,7 +31,7 @@ unassigned tickets, technician workload and package popularity
 | Modules | Customers, packages, subscriptions, payments, tickets, users |
 | Billing | Monthly bills, receipts (`INV-00001` references), revenue report |
 | Automation | Daily 07:00 expiry check + renewal reminders (14-day window) |
-| Tests | 85 tests (80 feature + 5 unit), in-memory SQLite |
+| Tests | 95 tests (90 feature + 5 unit), in-memory SQLite |
 
 ### Who can do what
 
@@ -37,7 +39,7 @@ unassigned tickets, technician workload and package popularity
 | --- | --- | --- | --- |
 | Customers / packages / subscriptions | Full CRUD | — | Own profile + subscription only |
 | Payments | Generate, record, mark paid, report | — | Own bills + receipts only |
-| Tickets | Report, assign, close, reopen | Start + resolve assigned tickets | Own tickets only |
+| Tickets | Report, assign, close, reopen | Start + resolve assigned tickets | Report own problem, reopen own ticket |
 | Users | Create staff, change roles, activate/deactivate | — | — |
 | Dashboard | Counts, revenue, expiring soon, operations widgets | Assigned queue | Own package, bills, tickets |
 
@@ -97,7 +99,14 @@ unassigned tickets, technician workload and package popularity
   never moves through the edit form, so the workflow history stays
   explicit, and a linked subscription must belong to the ticket's
   customer. Technicians see only their assigned tickets, customers only
-  their own.
+  their own. Customers can also self-report a problem
+  (`GET /my-tickets/create`, from the ticket list or their profile):
+  the customer is resolved from the login — never from the request —
+  the linked subscription must be their own and active, priority is
+  capped at `high` (the office triages `urgent` and assignment), and
+  at most three tickets may be open per customer at once. A customer
+  whose problem came back can reopen their own resolved/closed ticket
+  (`POST /my-tickets/{id}/reopen`) instead of filing a duplicate.
 - **Users** — login accounts with a role and an active flag. Admins
   create staff accounts (`GET /users`, 10 per page, search + role/status
   filters), change roles, and activate or deactivate accounts; a
@@ -225,7 +234,8 @@ database/
 tests/
   Feature/      # AuthTest, DashboardTest, DashboardWidgetsTest,
                 # CustomerTest, PackageTest, SubscriptionTest, TicketTest,
-                # PaymentTest, UserTest, ReminderCommandTest
+                # CustomerTicketTest, PaymentTest, UserTest,
+                # ReminderCommandTest
                 # (phpunit.xml: SQLite :memory:)
   Unit/         # ModelHelpersTest
 resources/views/
@@ -234,7 +244,8 @@ resources/views/
   customers/index.blade.php  customers/_form.blade.php
   customers/create.blade.php  customers/edit.blade.php
   customers/show.blade.php    customers/profile.blade.php
-  packages/  subscriptions/  tickets/  # index, _form, create, edit, show each
+  packages/  subscriptions/  # index, _form, create, edit, show each
+  tickets/      # index, _form, create, create-own, edit, show
   payments/  # index, create, show (receipt), report
   users/     # index, _form, create, edit, show
 routes/web.php      # web routes (role-scoped groups)
@@ -251,7 +262,9 @@ unpaid-bill guards, mark-paid, receipts, the expiry reminder
 command, user management (staff creation, role-change and
 last-admin guards, deactivation blocking sign-in, delete guards), and
 the dashboard operations widgets (overdue/unassigned definitions and
-ordering, workload counts, package popularity). They run against an in-memory SQLite database, so no local
+ordering, workload counts, package popularity), and customer
+self-service tickets (forged-field, subscription-ownership,
+priority-cap and open-ticket-cap guards, own-ticket reopen). They run against an in-memory SQLite database, so no local
 database is needed:
 
 ```bash
@@ -272,11 +285,12 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 | `Feature/PackageTest` | 7 | Package CRUD, delete guard |
 | `Feature/SubscriptionTest` | 9 | One-active rule, renew, cancel |
 | `Feature/TicketTest` | 8 | Workflow transitions, role scoping |
+| `Feature/CustomerTicketTest` | 10 | Self-report guards, open cap, own reopen |
 | `Feature/PaymentTest` | 9 | Generation, overlap guard, mark-paid, report |
 | `Feature/ReminderCommandTest` | 4 | Expiry flip + 14-day reminder list |
 | `Feature/UserTest` | 12 | Staff CRUD, last-admin and delete guards |
 | `Unit/ModelHelpersTest` | 5 | Model helper methods |
-| **Total** | **85** | |
+| **Total** | **95** | |
 
 ## Roadmap
 
@@ -288,6 +302,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 - [x] Slice 6 — Feature tests (auth, roles, dashboard, billing)
 - [x] Slice 7 — Admin user management (staff accounts, role changes, activation, delete guards)
 - [x] Slice 8 — Admin dashboard operations widgets (overdue bills, unassigned tickets, technician workload, package popularity)
+- [x] Slice 9 — Customer self-service tickets (report own problem, reopen own ticket)
 
 ## License
 

@@ -85,6 +85,18 @@ Route::middleware('auth')->group(function () {
         ->name('tickets.resolve');
 });
 
+// Slice 9 — Customer self-service tickets: report a problem and
+// reopen an own ticket that came back. The customer is resolved
+// from the login inside the controller, never from the request.
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    Route::get('my-tickets/create', [TicketController::class, 'createOwn'])
+        ->name('my-tickets.create');
+    Route::post('my-tickets', [TicketController::class, 'storeOwn'])
+        ->name('my-tickets.store');
+    Route::post('my-tickets/{ticket}/reopen', [TicketController::class, 'reopenOwn'])
+        ->name('my-tickets.reopen');
+});
+
 // Slice 5 — Payments list and receipts, role-scoped inside the
 // controller (admin: all, customer: own). Technicians have no bills,
 // so the role middleware keeps them out entirely.

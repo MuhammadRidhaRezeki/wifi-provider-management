@@ -118,7 +118,13 @@
                     </form>
                 @endif
 
-                @if (! auth()->user()->isAdmin() && ! (auth()->user()->isTechnician() && $ticket->technician_id === auth()->id()))
+                @if (auth()->user()->isCustomer() && in_array($ticket->status, ['resolved', 'closed'], true))
+                    <form method="POST" action="{{ route('my-tickets.reopen', $ticket) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-warning">Problem is back — reopen</button>
+                    </form>
+                    <p class="text-muted mb-0">Reopening puts this ticket back in the office queue instead of starting a new one.</p>
+                @elseif (! auth()->user()->isAdmin() && ! (auth()->user()->isTechnician() && $ticket->technician_id === auth()->id()))
                     <p class="text-muted mb-0">You can follow this ticket here. Only the admin or the assigned technician can move it through the workflow.</p>
                 @endif
             </div>

@@ -81,7 +81,10 @@
         </div>
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header">My tickets</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>My tickets</span>
+                    <a href="{{ route('my-tickets.create') }}" class="btn btn-sm btn-primary">Report a problem</a>
+                </div>
                 <div class="card-body p-0">
                     <table class="table mb-0">
                         <thead>

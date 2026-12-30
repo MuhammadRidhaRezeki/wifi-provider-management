@@ -14,6 +14,13 @@ use Illuminate\Validation\Rule;
 class TicketController extends Controller
 {
     /**
+     * Self-service guard (Slice 9): a customer may keep at most this
+     * many tickets open at once, so one account cannot flood the
+     * queue. Resolved/closed tickets do not count.
+     */
+    public const MAX_OPEN_TICKETS_PER_CUSTOMER = 3;
+
+    /**
      * Ticket list, scoped by role and ordered open-first by priority:
      *
      * - Admin sees every ticket.
@@ -246,6 +253,123 @@ class TicketController extends Controller
     }
 
     /**
+     * Slice 9 — customer self-service: report a problem without
+     * phoning the office. The customer is resolved from the login,
+     * never from the request, so a forged customer_id in the form
+     * cannot file a ticket for somebody else.
+     */
+    public function createOwn(): View|RedirectResponse
+    {
+        $customer = $this->ownActiveCustomer();
+
+        if (! $customer) {
+            return redirect()
+                ->route('tickets.index')
+                ->with('error', 'Your login is not linked to an active customer profile yet — please contact the office to report a problem.');
+        }
+
+        return view('tickets.create-own', [
+            'customer' => $customer,
+            'subscriptions' => $customer->subscriptions()
+                ->where('status', 'active')
+                ->with('package')
+                ->latest()
+                ->get(),
+            'openCount' => $customer->tickets()->open()->count(),
+            'maxOpen' => self::MAX_OPEN_TICKETS_PER_CUSTOMER,
+        ]);
+    }
+
+    /**
+     * Store a self-reported ticket. Deliberately narrower than the
+     * admin form: no customer picker, no technician assignment, and
+     * no self-declared "urgent" — the admin triages urgency and
+     * assignment after the ticket lands in the unassigned queue.
+     * A linked subscription must be the customer's own and active.
+     */
+    public function storeOwn(Request $request): RedirectResponse
+    {
+        $customer = $this->ownActiveCustomer();
+
+        if (! $customer) {
+            return redirect()
+                ->route('tickets.index')
+                ->with('error', 'Your login is not linked to an active customer profile yet — please contact the office to report a problem.');
+        }
+
+        $data = $request->validate([
+            'subscription_id' => [
+                'nullable',
+                Rule::exists('subscriptions', 'id')
+                    ->where('customer_id', $customer->id)
+                    ->where('status', 'active'),
+            ],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'category' => ['required', 'in:'.implode(',', Ticket::CATEGORIES)],
+            'priority' => ['required', 'in:low,medium,high'],
+        ], [
+            'subscription_id.exists' => 'That subscription is not one of your active subscriptions.',
+            'priority.in' => 'Please pick low, medium, or high — the office will raise it to urgent if needed.',
+        ]);
+
+        if ($customer->tickets()->open()->count() >= self::MAX_OPEN_TICKETS_PER_CUSTOMER) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['title' => 'You already have '.self::MAX_OPEN_TICKETS_PER_CUSTOMER.' open tickets. Please wait for one to be resolved, or call the office if this is urgent.']);
+        }
+
+        $ticket = Ticket::create(array_merge($data, [
+            'customer_id' => $customer->id,
+            'technician_id' => null,
+        ]));
+
+        return redirect()
+            ->route('tickets.show', $ticket)
+            ->with('success', "Ticket #{$ticket->id} reported. The office will assign a technician.");
+    }
+
+    /**
+     * Slice 9 — a customer whose problem came back can reopen their
+     * own resolved/closed ticket instead of filing a duplicate.
+     * Other customers' tickets are a 403, and an already-open ticket
+     * is refused. The assigned technician stays on the ticket.
+     */
+    public function reopenOwn(Ticket $ticket): RedirectResponse
+    {
+        $customer = Customer::where('user_id', auth()->id())->first();
+
+        if (! $customer || $ticket->customer_id !== $customer->id) {
+            abort(403, 'You can only reopen your own tickets.');
+        }
+
+        if (! in_array($ticket->status, ['resolved', 'closed'], true)) {
+            return redirect()
+                ->route('tickets.show', $ticket)
+                ->with('error', 'Only a resolved or closed ticket can be reopened.');
+        }
+
+        $ticket->update(['status' => 'open', 'resolved_at' => null]);
+
+        return redirect()
+            ->route('tickets.show', $ticket)
+            ->with('success', "Ticket #{$ticket->id} reopened — sorry the problem is back.");
+    }
+
+    /**
+     * The active customer profile linked to the signed-in login, if
+     * any. Self-registered logins have none until the office links
+     * them, and a suspended/inactive profile cannot self-report.
+     */
+    private function ownActiveCustomer(): ?Customer
+    {
+        return Customer::where('user_id', auth()->id())
+            ->where('status', 'active')
+            ->first();
+    }
+
+    /**
      * A ticket may only be viewed by the admin, its assigned
      * technician, or the customer it belongs to.
      */
@@ -271,8 +395,8 @@ class TicketController extends Controller
 
     /**
      * Only the admin and the assigned technician may move a ticket
-     * through its workflow. Customers can watch their own tickets,
-     * never act on them.
+     * through its workflow. Customers watch their own tickets and
+     * may reopen one that came back (Slice 9), nothing more.
      */
     private function ensureCanManage(Ticket $ticket): void
     {

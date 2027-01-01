@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Support\CsvExport;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CustomerController extends Controller
 {
@@ -14,7 +17,54 @@ class CustomerController extends Controller
      */
     public function index(Request $request): View
     {
-        $customers = Customer::query()
+        $customers = $this->filteredQuery($request)
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('customers.index', [
+            'customers' => $customers,
+            'search' => $request->string('search')->toString(),
+            'status' => $request->string('status')->toString(),
+        ]);
+    }
+
+    /**
+     * CSV of every customer matching the list filters (not just the
+     * current page). The ID card number is deliberately left out:
+     * exports get forwarded around, and it is the one field that
+     * must never travel with the file.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $rows = $this->filteredQuery($request)
+            ->lazy()
+            ->map(fn (Customer $customer) => [
+                $customer->id,
+                $customer->name,
+                $customer->phone,
+                $customer->email,
+                $customer->address,
+                $customer->status,
+                $customer->activeSubscription?->package?->name,
+                $customer->activeSubscription?->status,
+                $customer->activeSubscription?->end_date?->toDateString(),
+                $customer->created_at?->toDateString(),
+            ]);
+
+        return CsvExport::download(
+            'customers-'.now()->toDateString().'.csv',
+            ['ID', 'Name', 'Phone', 'Email', 'Address', 'Status', 'Package', 'Subscription status', 'Subscription ends', 'Registered'],
+            $rows,
+        );
+    }
+
+    /**
+     * The list query shared by the index page and the CSV export, so
+     * the export always matches what the admin filtered on screen.
+     */
+    private function filteredQuery(Request $request): Builder
+    {
+        return Customer::query()
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
 
@@ -28,15 +78,7 @@ class CustomerController extends Controller
                 $query->where('status', $request->string('status'));
             })
             ->with('activeSubscription.package')
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('customers.index', [
-            'customers' => $customers,
-            'search' => $request->string('search')->toString(),
-            'status' => $request->string('status')->toString(),
-        ]);
+            ->latest();
     }
 
     public function create(): View

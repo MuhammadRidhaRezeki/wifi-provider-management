@@ -22,8 +22,9 @@ management: staff accounts, role changes, activation, and delete guards.
 Slice 8 adds admin operations widgets to the dashboard: overdue bills,
 unassigned tickets, technician workload and package popularity.
 Slice 9 adds customer self-service tickets: customers report their own
-problems and reopen their own resolved tickets
-(95 tests, 361 assertions).
+problems and reopen their own resolved tickets. Slice 10 adds admin
+CSV exports for customers and payments
+(104 tests, 395 assertions).
 
 | At a glance | |
 | --- | --- |
@@ -31,7 +32,7 @@ problems and reopen their own resolved tickets
 | Modules | Customers, packages, subscriptions, payments, tickets, users |
 | Billing | Monthly bills, receipts (`INV-00001` references), revenue report |
 | Automation | Daily 07:00 expiry check + renewal reminders (14-day window) |
-| Tests | 95 tests (90 feature + 5 unit), in-memory SQLite |
+| Tests | 104 tests (99 feature + 5 unit), in-memory SQLite |
 
 ### Who can do what
 
@@ -126,6 +127,16 @@ problems and reopen their own resolved tickets
   package with its share of the active total; deactivated packages that
   still serve customers stay listed so the counts add up). Technicians
   see their queue; customers see their package, bills and tickets.
+- **CSV exports** — admins download the customer list
+  (`GET /customers/export`) and the payment list
+  (`GET /payments/export`) as CSV for bookkeeping and backups. The
+  export reuses the exact list query, so the search and status/method
+  filters on screen decide what lands in the file — every matching
+  row, not just the current page, streamed so large lists stay light.
+  Files carry a UTF-8 BOM so Excel renders names correctly, cells
+  starting with `=`, `+`, `-` or `@` are quote-prefixed so a crafted
+  customer name cannot run as a spreadsheet formula, and the customer
+  export deliberately leaves out ID card numbers.
 
 ## Tech stack
 
@@ -219,6 +230,7 @@ app/
     Controllers/PaymentController.php   # billing, receipts, revenue report
     Controllers/UserController.php      # staff accounts, roles, activation (admin)
     Middleware/RoleMiddleware.php       # ->middleware('role:admin,...')
+  Support/CsvExport.php                 # streamed CSV download (BOM + formula guard)
   Console/Commands/
     RemindExpiringSubscriptions.php     # subscriptions:remind-expiring (daily 07:00)
   Models/
@@ -234,7 +246,7 @@ database/
 tests/
   Feature/      # AuthTest, DashboardTest, DashboardWidgetsTest,
                 # CustomerTest, PackageTest, SubscriptionTest, TicketTest,
-                # CustomerTicketTest, PaymentTest, UserTest,
+                # CustomerTicketTest, CsvExportTest, PaymentTest, UserTest,
                 # ReminderCommandTest
                 # (phpunit.xml: SQLite :memory:)
   Unit/         # ModelHelpersTest
@@ -264,7 +276,9 @@ last-admin guards, deactivation blocking sign-in, delete guards), and
 the dashboard operations widgets (overdue/unassigned definitions and
 ordering, workload counts, package popularity), and customer
 self-service tickets (forged-field, subscription-ownership,
-priority-cap and open-ticket-cap guards, own-ticket reopen). They run against an in-memory SQLite database, so no local
+priority-cap and open-ticket-cap guards, own-ticket reopen), and the
+CSV exports (filter matching, ID-card exclusion, formula-injection
+guard, admin-only access). They run against an in-memory SQLite database, so no local
 database is needed:
 
 ```bash
@@ -289,8 +303,9 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 | `Feature/PaymentTest` | 9 | Generation, overlap guard, mark-paid, report |
 | `Feature/ReminderCommandTest` | 4 | Expiry flip + 14-day reminder list |
 | `Feature/UserTest` | 12 | Staff CRUD, last-admin and delete guards |
+| `Feature/CsvExportTest` | 9 | CSV filters, ID-card exclusion, formula guard |
 | `Unit/ModelHelpersTest` | 5 | Model helper methods |
-| **Total** | **95** | |
+| **Total** | **104** | |
 
 ## Roadmap
 
@@ -303,6 +318,7 @@ Factories for every model live in `database/factories/` (plus `admin()`,
 - [x] Slice 7 — Admin user management (staff accounts, role changes, activation, delete guards)
 - [x] Slice 8 — Admin dashboard operations widgets (overdue bills, unassigned tickets, technician workload, package popularity)
 - [x] Slice 9 — Customer self-service tickets (report own problem, reopen own ticket)
+- [x] Slice 10 — Admin CSV exports (customers + payments, filter-matched, formula-guarded)
 
 ## License
 

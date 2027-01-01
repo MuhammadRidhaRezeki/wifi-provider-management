@@ -7,6 +7,7 @@
     <h1 class="h3 mb-0">{{ auth()->user()->isAdmin() ? 'Payments' : 'My payments' }}</h1>
     @if (auth()->user()->isAdmin())
         <div>
+            <a href="{{ route('payments.export', request()->only(['search', 'status', 'method'])) }}" class="btn btn-outline-secondary">Export CSV</a>
             <a href="{{ route('payments.report') }}" class="btn btn-outline-secondary">Revenue report</a>
             <a href="{{ route('payments.create') }}" class="btn btn-primary">New bill</a>
         </div>

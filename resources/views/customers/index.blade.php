@@ -5,7 +5,10 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Customers</h1>
-    <a href="{{ route('customers.create') }}" class="btn btn-primary">Add customer</a>
+    <div>
+        <a href="{{ route('customers.export', request()->only(['search', 'status'])) }}" class="btn btn-outline-secondary">Export CSV</a>
+        <a href="{{ route('customers.create') }}" class="btn btn-primary">Add customer</a>
+    </div>
 </div>
 
 <form method="GET" action="{{ route('customers.index') }}" class="row g-2 mb-3">

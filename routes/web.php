@@ -27,6 +27,10 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 // Slice 2 — Customer CRUD (admin) + customer profile page.
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    // Slice 10 — CSV export. Registered before the resource so
+    // `customers/export` is not swallowed by `customers/{customer}`.
+    Route::get('customers/export', [CustomerController::class, 'export'])
+        ->name('customers.export');
     Route::resource('customers', CustomerController::class);
 
     // Slice 7 — Admin user management: staff accounts, role changes,
@@ -51,6 +55,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('payments/report', [PaymentController::class, 'report'])
         ->name('payments.report');
+    // Slice 10 — CSV export, before the shared index/show resource
+    // below for the same reason as the report route.
+    Route::get('payments/export', [PaymentController::class, 'export'])
+        ->name('payments.export');
     Route::resource('payments', PaymentController::class)->only(['create', 'store']);
     Route::post('payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])
         ->name('payments.mark-paid');

@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Subscription;
+use App\Support\CsvExport;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentController extends Controller
 {
@@ -19,9 +22,57 @@ class PaymentController extends Controller
      */
     public function index(Request $request): View
     {
+        $payments = $this->filteredQuery($request)
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('payments.index', [
+            'payments' => $payments,
+            'search' => $request->string('search')->toString(),
+            'status' => $request->string('status')->toString(),
+            'method' => $request->string('method')->toString(),
+        ]);
+    }
+
+    /**
+     * CSV of every bill matching the list filters (admin only, not
+     * just the current page) — the bookkeeping hand-off file.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $rows = $this->filteredQuery($request)
+            ->lazy()
+            ->map(fn (Payment $payment) => [
+                $payment->id,
+                $payment->reference,
+                $payment->customer?->name,
+                $payment->customer?->phone,
+                $payment->subscription?->package?->name,
+                $payment->amount,
+                $payment->payment_method,
+                $payment->status,
+                $payment->period_start?->toDateString(),
+                $payment->period_end?->toDateString(),
+                $payment->paid_at?->toDateTimeString(),
+            ]);
+
+        return CsvExport::download(
+            'payments-'.now()->toDateString().'.csv',
+            ['ID', 'Reference', 'Customer', 'Phone', 'Package', 'Amount (IDR)', 'Method', 'Status', 'Period start', 'Period end', 'Paid at'],
+            $rows,
+        );
+    }
+
+    /**
+     * The list query shared by the index page and the CSV export,
+     * role scoping included, so the export always matches what the
+     * admin filtered on screen.
+     */
+    private function filteredQuery(Request $request): Builder
+    {
         $user = auth()->user();
 
-        $payments = Payment::query()
+        return Payment::query()
             ->when($user->isCustomer(), function ($query) use ($user) {
                 $customerId = Customer::where('user_id', $user->id)->value('id');
 
@@ -42,16 +93,7 @@ class PaymentController extends Controller
                 $query->where('payment_method', $request->string('method'));
             })
             ->with(['customer', 'subscription.package'])
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('payments.index', [
-            'payments' => $payments,
-            'search' => $request->string('search')->toString(),
-            'status' => $request->string('status')->toString(),
-            'method' => $request->string('method')->toString(),
-        ]);
+            ->latest();
     }
 
     /**
